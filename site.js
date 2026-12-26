@@ -3,12 +3,28 @@ const save=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
 const tick=()=>{one('#clock').textContent=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'long',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())+' KST'}
 tick();setInterval(tick,30000)
 one('#theme').onclick=()=>{const el=document.documentElement;el.dataset.mode=el.dataset.mode==='dark'?'light':'dark';save('theme',el.dataset.mode)}
-const list=all('.headlines .row')
-let idx=0
-for(const el of all('[data-dir]'))el.onclick=()=>{
- idx=(idx+Number(el.dataset.dir)+list.length)%list.length
- one('#ticker').href=list[idx].href
- one('#ticker').textContent=list[idx].querySelector('h3').textContent
+function rotate(nodes,active){
+ nodes.forEach((el,n)=>el.hidden=n!==active)
+}
+if(one('.stage')){
+ let slide=0,idx=0
+ const panels=all('[data-cover]'),buttons=all('[data-select]'),news=all('.moving')
+ function show(n){
+  slide=(panels.length+n)%panels.length
+  rotate(panels,slide)
+  buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===slide)))
+ }
+ all('[data-turn]').forEach(b=>b.onclick=()=>show(slide+Number(b.dataset.turn)))
+ buttons.forEach((b,n)=>b.onclick=()=>show(n))
+ all('[data-move]').forEach(b=>b.onclick=()=>{idx=(idx+Number(b.dataset.move)+news.length)%news.length;rotate(news,idx)})
+ const box=one('.show')
+ let x,y
+ box.ontouchstart=e=>{x=e.touches[0].clientX;y=e.touches[0].clientY}
+ box.ontouchend=e=>{
+ const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y
+ if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5)show(slide+(dx<0?1:-1))
+ }
+ box.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(slide+(e.key==='ArrowLeft'?-1:1));buttons[slide].focus()}}
 }
 if(one('#ranking')){
  fetch(document.body.dataset.root+'models.json',{cache:'no-cache'}).then(r=>r.json()).then(data=>{
